@@ -1,0 +1,25 @@
+[Unit]
+Description=Terminal Manager portable MCP transport (optional)
+Wants=network-online.target
+After=network-online.target tmr32-a5-maintenance.socket
+Requires=tmr32-a5-maintenance.socket
+ConditionPathExists=/etc/tmr32-portable/transport.json
+ConditionPathExists=/etc/tmr32-portable/control-plane-api-key
+[Service]
+Type=exec
+User=tmr32diag
+Group=tmr32diag
+ExecStart=/usr/bin/python3 -I -B /opt/tmr32-portable/transport.py
+LoadCredential=control-plane-api-key:/etc/tmr32-portable/control-plane-api-key
+RuntimeDirectory=tmr32-portable
+RuntimeDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/tmr32-delegated
+Restart=on-failure
+RestartSec=10s
+[Install]
+WantedBy=multi-user.target

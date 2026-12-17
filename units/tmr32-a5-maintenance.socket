@@ -1,0 +1,11 @@
+[Unit]
+Description=Terminal Manager fixed maintenance socket
+[Socket]
+ListenStream=/run/tmr32-a5-maintenance.sock
+SocketUser=root
+SocketGroup=tmr32diag
+SocketMode=0660
+RemoveOnStop=yes
+Backlog=8
+[Install]
+WantedBy=sockets.target

@@ -1,0 +1,98 @@
+#!/usr/bin/python3
+"""Clean-host stdio MCP frontend. Fixed read-only providers + existing broker/registry.
+Run as the dedicated non-root service account; authenticated transport is external.
+"""
+import os, pwd, sys, json, importlib, stat, socket, struct
+from pathlib import Path
+HERE=Path(__file__).resolve().parent
+sys.path.insert(0,str(HERE))
+import registry
+import mcp_adapter as maintenance
+
+# Only generic reviewed providers; no historical host paths or worker/status claims.
+PROVIDERS={
+ 'system_resources':('system_resources','Memory, swap, root filesystem and load.'),
+ 'system_info':('system_info','Redacted system and CPU metadata.'),
+ 'diagnostic_hardware':('diagnostic_hardware','CPU model and observable temperatures.'),
+ 'hardware_health':('hardware_health','CPU thermal health; SMART explicitly unavailable.'),
+ 'diagnostic_processes':('diagnostic_processes','Aggregate allowlisted process categories.'),
+ 'performance_diagnostics':('performance_diagnostics','Sample CPU and memory utilization.'),
+ 'network_extended_diagnostics':('network_extended_diagnostics','Passive redacted network checks.'),
+ 'diagnostic_services':('diagnostic_services','Fixed portable service states and failed-unit count.'),
+ 'system_errors':('system_errors','Bounded current-boot visible journal priority counts; no raw logs or full coverage.'),
+}
+PROBE='host_counters'
+STATUS='portable_status'
+TOOLS=[registry.tool(n,d,registry.EMPTY,True) for n,(_,d) in PROVIDERS.items()]
+TOOLS += [registry.tool(PROBE,'All eight fixed kernel probe families; no arbitrary commands.',registry.EMPTY,True),registry.tool(STATUS,'Portable scope and unavailable integrations; not a historical status attestation.',registry.EMPTY,True)]
+LIMIT=65536
+
+def need(ok,why):
+    if not ok: raise ValueError(why)
+
+def check_socket(path):
+    s=path.lstat();need(stat.S_ISSOCK(s.st_mode) and s.st_uid==0 and stat.S_IMODE(s.st_mode)==0o660,'BROKER_SOCKET_SCOPE')
+    return s
+
+def broker_call(name,args):
+    # Reuse exact adapter schema, with server identity checked before sending.
+    need(name in maintenance.OPS and type(args) is dict,'INVALID_CALL')
+    op=maintenance.OPS[name]
+    required={'capabilities':set(),'preview':{'action'},'status':{'nonce'},'apply':{'nonce'},'diagnostics':{'domain'}}[op]
+    optional={'grant','signature'} if op=='apply' else set()
+    need(required<=set(args)<=required|optional,'INVALID_ARGS')
+    q={'op':op,**args}
+    if op=='apply':q.setdefault('grant',None);q.setdefault('signature',None)
+    raw=registry.canonical(q)+b'\n';need(len(raw)<=LIMIT,'REQUEST_LIMIT')
+    path=Path(maintenance.SOCKET); before=check_socket(path)
+    with socket.socket(socket.AF_UNIX,socket.SOCK_STREAM) as s:
+        s.settimeout(65);s.connect(str(path));_,uid,_=struct.unpack('3i',s.getsockopt(socket.SOL_SOCKET,socket.SO_PEERCRED,12));need(uid==0,'BROKER_PEER')
+        after=check_socket(path);need((before.st_dev,before.st_ino)==(after.st_dev,after.st_ino),'BROKER_SOCKET_CHANGED')
+        s.sendall(raw)
+        with s.makefile('rb') as f:raw=f.readline(262145)
+    need(raw.endswith(b'\n') and len(raw)<=262144,'RESPONSE_LIMIT')
+    out=registry.read_json(raw);need(type(out) is dict,'INVALID_RESPONSE');return out
+
+def handle(req,reg,call=broker_call):
+    if type(req) is not dict or req.get('jsonrpc')!='2.0':return registry.error(None,-32600,'Invalid request'),False
+    if 'id' not in req:return None,False
+    i=req['id'];m=req.get('method');p=req.get('params',{})
+    if type(i) not in (int,str) or type(p) is not dict or type(m) is not str:return registry.error(None,-32600,'Invalid request'),False
+    if m=='initialize':
+        ver=p.get('protocolVersion');return registry.result(i,{'protocolVersion':ver if ver in ('2024-11-05','2025-03-26','2025-06-18','2025-11-25') else '2025-06-18','capabilities':{'tools':{'listChanged':True}},'serverInfo':{'name':'tmr32-portable','version':'0.1.0-candidate'}}),False
+    if m=='tools/list':
+        out,_=registry.handle(req,reg)
+        if 'result' in out:out['result']['tools'] = TOOLS+maintenance.TOOLS+out['result']['tools']
+        return out,False
+    if m!='tools/call':return registry.handle(req,reg)
+    name=p.get('name');args=p.get('arguments',{})
+    if type(name) is not str or type(args) is not dict or set(p)-{'name','arguments','_meta'}:return registry.error(i,-32602,'Invalid params'),False
+    try:
+        if name in PROVIDERS:
+            need(not args,'INVALID_ARGS');out=importlib.import_module(PROVIDERS[name][0]).collect()
+        elif name==PROBE:
+            need(not args,'INVALID_ARGS');out={k:registry.probe(k) for k in registry.FIELDS}
+        elif name==STATUS:
+            need(not args,'INVALID_ARGS');out={'scope':'clean_host_candidate','fixed_tools':len(TOOLS)+len(maintenance.TOOLS)+len(registry.FIXED),'historical_status_attestation':False,'smart':'via maintenance_diagnostics: smart_summary','optional_effects':'check maintenance_capabilities','remote_transport_configured_by_installer':False,'arbitrary_commands':False}
+        elif name in maintenance.OPS:
+            out=call(name,args)
+        else:return registry.handle(req,reg)
+        return registry.toolresult(i,out, isinstance(out,dict) and out.get('state') in ('error','denied')),False
+    except (ValueError,OSError,TimeoutError,KeyError,ImportError):return registry.toolresult(i,{'state':'error','reason':'INVALID_OR_UNAVAILABLE'},True),False
+
+def serve(reg):
+    while True:
+        raw=sys.stdin.buffer.readline(LIMIT+1)
+        if not raw:return 0
+        if len(raw)>LIMIT or not raw.endswith(b'\n'):return 2
+        try:res,changed=handle(registry.read_json(raw),reg)
+        except (ValueError,UnicodeError,RecursionError):res,changed=registry.error(None,-32700,'Parse error'),False
+        if res is not None:registry.emit(res)
+        if changed:registry.emit({'jsonrpc':'2.0','method':'notifications/tools/list_changed'})
+
+def main():
+    need(os.getuid()==os.geteuid()==pwd.getpwnam('tmr32diag').pw_uid!=0 and sys.flags.isolated and sys.flags.dont_write_bytecode and not sys.argv[1:],'SERVICE_IDENTITY_REQUIRED')
+    os.umask(0o077)
+    return serve(registry.Registry())
+
+if __name__=='__main__':raise SystemExit(main())

@@ -1,0 +1,3 @@
+#!/bin/sh
+# Strip tunnel credentials and inherited settings from the MCP subprocess.
+exec /usr/bin/env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 /usr/bin/setpriv --no-new-privs /usr/bin/python3 -I -B /opt/tmr32-portable/frontend.py

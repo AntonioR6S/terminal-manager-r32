@@ -1,0 +1,11 @@
+[Unit]
+Description=Terminal Manager optional local desktop agent socket
+[Socket]
+ListenStream=/run/tmr32-a6-gui.sock
+SocketUser=root
+SocketGroup=root
+SocketMode=0600
+RemoveOnStop=yes
+Backlog=4
+[Install]
+WantedBy=sockets.target

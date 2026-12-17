@@ -1,0 +1,13 @@
+[Unit]
+Description=Terminal Manager bounded local performance sample
+[Service]
+Type=oneshot
+User=tmr32diag
+Group=tmr32diag
+ExecStart=/usr/bin/python3 -I -B /opt/tmr32-portable/frontend.py --sample-local
+NoNewPrivileges=yes
+UMask=0077
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/tmr32-delegated
+TimeoutStartSec=30s

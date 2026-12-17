@@ -1,0 +1,10 @@
+[Unit]
+Description=Terminal Manager optional local desktop and VM agent
+[Service]
+Type=exec
+User=@OPERATOR_UID@
+Group=@OPERATOR_GID@
+ExecStart=/usr/bin/python3 -I -B /opt/tmr32-g112a6-fix2/gui_agent.py
+NoNewPrivileges=yes
+UMask=0077
+Restart=no
