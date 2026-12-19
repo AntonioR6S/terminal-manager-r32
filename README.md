@@ -4,7 +4,7 @@ Terminal Manager is a Linux administration and diagnostic toolkit with a fixed
 23-tool Model Context Protocol (MCP) interface. It separates an unprivileged AI
 client from privileged, explicitly authorized local operations.
 
-**RC2-6 — unsigned open-source preparation candidate. Not a production release.**
+**RC2-7 — unsigned guided local setup development candidate. Not a production release.**
 
 ## Security model
 
@@ -26,7 +26,7 @@ Build as a non-root user on a disposable Linux build host from a verified,
 committed source tree:
 
 ```sh
-python3 -B distribution/build_deb.py "$HOME/terminal-manager-r32_3.2~rc2-6_amd64.deb"
+python3 -B distribution/build_deb.py "$HOME/terminal-manager-r32_3.2~rc2-7_amd64.deb"
 ```
 
 Authenticate the exact package before any privileged installation. A matching
@@ -34,6 +34,7 @@ digest alone does not establish publisher identity. Follow the [operator guide](
 and [client setup](distribution/CLIENTS.md); do not use historical root LAB
 scripts as installation entrypoints.
 
+- [Guided local setup](distribution/SETUP.md) (terminal wizard, Linux only)
 - [Security policy](SECURITY.md) and [security architecture](distribution/SECURITY_REVIEW.md)
 - [Testing and acceptance](TESTING.md)
 - [Source provenance](PROVENANCE.md)

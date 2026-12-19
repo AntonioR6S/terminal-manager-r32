@@ -1,6 +1,6 @@
-# Terminal Manager R3.2 - Distribution RC2-6 (unsigned open-source preparation candidate)
+# Terminal Manager R3.2 - Distribution RC2-7 (unsigned guided setup development candidate)
 
-RC2-6 prepares the reviewed RC2-5 runtime for open-source distribution. The
+RC2-7 adds a guided local terminal setup and explicitly consented MCP onboarding to the published RC2-6 baseline. The
 portable 23-tool MCP contract and fixed broker effects are unchanged. This is
 not a stable or authenticated release; do not install on a production host or
 an existing incompatible runtime. Historical laboratory source supports
@@ -11,14 +11,14 @@ regression tests only and is not included in the distributed bootstrap.
 From the reviewed, committed source tree on a disposable Linux build host:
 
 ```sh
-python3 -B distribution/build_deb.py "$HOME/terminal-manager-r32_3.2~rc2-6_amd64.deb"
+python3 -B distribution/build_deb.py "$HOME/terminal-manager-r32_3.2~rc2-7_amd64.deb"
 ```
 
 The builder uses a fixed allowlist and committed blobs, not the dirty working
 tree. The bootstrap includes no maintainer scripts, service activation, private
 keys or historical root lab runners. The package digest alone is not publisher
 authentication; authenticate the package before granting root install consent.
-RC2-5 completed a scoped LAB acceptance campaign. RC2-6 has a new source and
+RC2-6 completed its scoped build, testing and Mint lifecycle campaign. RC2-7 has a new source and
 package identity, and must complete its own reproducible build, test and fresh
 LAB acceptance gates. Publisher signing and final provenance review remain
 open. No new cloud service is required.
@@ -37,10 +37,13 @@ is not an adversary constrained by sudo. Never grant unrestricted passwordless
 sudo or a sudo rule for the administrative CLI. The AI uses only the fixed
 frontend as `tmr32diag` (see CLIENTS.md).
 
-## Candidate workflow (disposable LAB only; RC2-6 fresh acceptance pending)
+For the guided terminal menu and separately consented local client rule, see [SETUP.md](SETUP.md).
+The manual CLI below remains available; no graphical or Windows installer is included.
+
+## Candidate workflow (disposable LAB only; RC2-7 acceptance pending)
 
 ```sh
-sudo apt install ./terminal-manager-r32_3.2~rc2-6_amd64.deb
+sudo apt install ./terminal-manager-r32_3.2~rc2-7_amd64.deb
 tmr32 preflight
 sudo tmr32 prepare base --operator "$USER"
 sudo tmr32 plan base
@@ -194,7 +197,7 @@ source, checking package hashes and completing LAB acceptance for those exact
 bytes, sign the exact distributable (do not sign an unverified replacement):
 
 ```sh
-openssl pkeyutl -sign -inkey "$HOME/tmr32-publisher/private.pem" -rawin -in terminal-manager-r32_3.2~rc2-6_amd64.deb -out terminal-manager-r32_3.2~rc2-6_amd64.deb.sig
+openssl pkeyutl -sign -inkey "$HOME/tmr32-publisher/private.pem" -rawin -in terminal-manager-r32_3.2~rc2-7_amd64.deb -out terminal-manager-r32_3.2~rc2-7_amd64.deb.sig
 ```
 
 Before installing or publishing, compare the public-key DER SHA-256 fingerprint
@@ -202,7 +205,7 @@ with the independently trusted value, then require a successful signature check:
 
 ```sh
 openssl pkey -pubin -in publisher-public.pem -outform DER | sha256sum
-openssl pkeyutl -verify -pubin -inkey publisher-public.pem -rawin -in terminal-manager-r32_3.2~rc2-6_amd64.deb -sigfile terminal-manager-r32_3.2~rc2-6_amd64.deb.sig
+openssl pkeyutl -verify -pubin -inkey publisher-public.pem -rawin -in terminal-manager-r32_3.2~rc2-7_amd64.deb -sigfile terminal-manager-r32_3.2~rc2-7_amd64.deb.sig
 ```
 
 Abort on fingerprint mismatch or nonzero verification exit status. Preserve
@@ -240,7 +243,7 @@ and prevents privilege gains through exec. Other logins and processes of the
 same UID have their own launch context, and access already held is unaffected.
 
 The only changed signed file for RC2-4 to RC2-5 is `frontend/mcp-frontend`.
-RC2-6 leaves the signed runtime source unchanged.
+RC2-6 and RC2-7 leave the signed runtime source unchanged.
 Update and rollback require its exact SHA-256 pair, the pinned common runtime,
 and the same signed null-optional/APT profile and grant key. The GUI unit's
 operator binding is checked when hashing the common runtime. Keep the RC2-5

@@ -40,7 +40,12 @@ class DistributionTests(unittest.TestCase):
                      "../src/broker.py", "src/private.pem"):
             self.assertIsNone(builder.destination(path))
         self.assertNotIn("postinst", builder.CONTROL)
-        self.assertIn("Version: 3.2~rc2-6\n", builder.CONTROL)
+        self.assertIn("Version: 3.2~rc2-7\n", builder.CONTROL)
+        self.assertEqual(builder.destination("distribution/setup_wizard.py"), "usr/bin/tmr32-setup")
+        self.assertEqual(builder.destination("distribution/terminal-manager-r32.desktop"),
+                         "usr/share/applications/terminal-manager-r32.desktop")
+        self.assertEqual(builder.destination("distribution/client_access.py"),
+                         "usr/lib/terminal-manager-r32/distribution/client_access.py")
         for source, name in (("LICENSE", "LICENSE"),
                              ("debian/copyright", "copyright"),
                              ("THIRD_PARTY_NOTICES.md", "THIRD_PARTY_NOTICES.md"),

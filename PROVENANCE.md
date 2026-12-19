@@ -24,4 +24,14 @@ credential formats. It does not establish exhaustive provenance, absence of
 secrets in historical archives, or legal ownership. The maintainer has indicated
 that the code was developed for this project to the best of their knowledge.
 Third-party provenance and any applicable notices must be confirmed before
-public distribution. No publisher signature or public release is asserted.
+public distribution. That statement described the preparation snapshot; RC2-6 was subsequently published as a signed pre-release.
+
+RC2-7 derives from the public RC2-6 commit
+
+- Commit: `2f23e46a9246f062dbca4f9fb9896466fdf28604`
+- Tree: `426a1217e361406d70188c25dff6600b58b53c9d`
+
+The delta adds the unprivileged terminal wizard, desktop launcher and root-only
+managed client-access helper. No signed runtime files or MCP tool contracts
+are changed. RC2-7 is a new, unsigned local development candidate; acceptance
+results from RC2-6 do not certify its new bootstrap or client helper.

@@ -123,6 +123,8 @@ def main():
     s.add_parser("status")
     s.add_parser("report")
     s.add_parser("clients")
+    q = s.add_parser("client-access")
+    q.add_argument("operation", choices=("plan", "enable", "revoke"))
     q = s.add_parser("configure")
     q.add_argument("policy", choices=("status", "enable", "revoke"))
     for flag in ("allow-upgrade", "allow-recipes", "local-confirmation"):
@@ -136,6 +138,8 @@ def main():
         print("/usr/share/doc/terminal-manager-r32/CLIENTS.md")
         return 0
     require_root()
+    if a.action == "client-access":
+        return run_script("distribution/client_access.py", a.operation)
     if a.action in ("status", "report"):
         return observations(a.action == "report")
     if a.action in ("prepare", "plan", "install", "uninstall", "reinstall", "update", "rollback", "rotate-grant", "abort-rotation"):

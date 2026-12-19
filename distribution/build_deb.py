@@ -12,6 +12,9 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 EXPLICIT = {
     'distribution/tmr32.py': 'usr/bin/tmr32',
+    'distribution/setup_wizard.py': 'usr/bin/tmr32-setup',
+    'distribution/terminal-manager-r32.desktop': 'usr/share/applications/terminal-manager-r32.desktop',
+    'distribution/SETUP.md': 'usr/share/doc/terminal-manager-r32/SETUP.md',
     'distribution/README.md': 'usr/share/doc/terminal-manager-r32/README.md',
     'distribution/CLIENTS.md': 'usr/share/doc/terminal-manager-r32/CLIENTS.md',
     'distribution/SECURITY_REVIEW.md': 'usr/share/doc/terminal-manager-r32/SECURITY_REVIEW.md',
@@ -20,9 +23,9 @@ EXPLICIT = {
     'THIRD_PARTY_NOTICES.md': 'usr/share/doc/terminal-manager-r32/THIRD_PARTY_NOTICES.md',
     'SECURITY.md': 'usr/share/doc/terminal-manager-r32/SECURITY.md',
 }
-RUNTIME_SOURCES = frozenset(('distribution/prepare.py', 'distribution/runtime/broker.py', 'distribution/runtime/diagnostic_contract.py', 'distribution/runtime/gui_client.py', 'distribution/runtime/local_policy.py', 'distribution/secure_stage.py', 'modern/frontend.py', 'portable/configure_transport.py', 'portable/lifecycle.py', 'portable/mcp-frontend', 'portable/providers/diagnostic_services.py', 'portable/providers/services_safe.py', 'portable/providers/system_errors.py', 'portable/provision.py', 'portable/retire.py', 'portable/tmr32-a6-gui.service', 'portable/tmr32-a6-gui.socket', 'portable/tmr32-portable-history.service', 'portable/tmr32-portable-history.timer', 'portable/tmr32-portable.service', 'portable/transport.py', 'providers/diagnostic_hardware.py', 'providers/diagnostic_processes.py', 'providers/hardware_health.py', 'providers/hardware_safe.py', 'providers/network_extended_diagnostics.py', 'providers/performance_diagnostics.py', 'providers/performance_safe.py', 'providers/system_info.py', 'providers/system_resources.py', 'recipe/registry.py', 'src/chrome_contract.py', 'src/gui_agent.py', 'src/host_profile.py', 'src/maintenance_grant.py', 'src/maintenance_policy.py', 'src/mcp_adapter.py', 'src/migration_actions.py', 'src/operator_approval.py', 'src/portable_preflight.py', 'src/profile_builder.py', 'src/profile_contract.py', 'src/smart_summary.py', 'src/standing_policy.py', 'units/tmr32-a5-maintenance.service', 'units/tmr32-a5-maintenance.socket'))
+RUNTIME_SOURCES = frozenset(('distribution/client_access.py', 'distribution/prepare.py', 'distribution/runtime/broker.py', 'distribution/runtime/diagnostic_contract.py', 'distribution/runtime/gui_client.py', 'distribution/runtime/local_policy.py', 'distribution/secure_stage.py', 'modern/frontend.py', 'portable/configure_transport.py', 'portable/lifecycle.py', 'portable/mcp-frontend', 'portable/providers/diagnostic_services.py', 'portable/providers/services_safe.py', 'portable/providers/system_errors.py', 'portable/provision.py', 'portable/retire.py', 'portable/tmr32-a6-gui.service', 'portable/tmr32-a6-gui.socket', 'portable/tmr32-portable-history.service', 'portable/tmr32-portable-history.timer', 'portable/tmr32-portable.service', 'portable/transport.py', 'providers/diagnostic_hardware.py', 'providers/diagnostic_processes.py', 'providers/hardware_health.py', 'providers/hardware_safe.py', 'providers/network_extended_diagnostics.py', 'providers/performance_diagnostics.py', 'providers/performance_safe.py', 'providers/system_info.py', 'providers/system_resources.py', 'recipe/registry.py', 'src/chrome_contract.py', 'src/gui_agent.py', 'src/host_profile.py', 'src/maintenance_grant.py', 'src/maintenance_policy.py', 'src/mcp_adapter.py', 'src/migration_actions.py', 'src/operator_approval.py', 'src/portable_preflight.py', 'src/profile_builder.py', 'src/profile_contract.py', 'src/smart_summary.py', 'src/standing_policy.py', 'units/tmr32-a5-maintenance.service', 'units/tmr32-a5-maintenance.socket'))
 CONTROL = """Package: terminal-manager-r32
-Version: 3.2~rc2-6
+Version: 3.2~rc2-7
 Section: admin
 Priority: optional
 Architecture: amd64
@@ -78,7 +81,7 @@ def build(ref, output):
             path.parent.mkdir(parents=True, exist_ok=True)
             with path.open("xb") as f:
                 f.write(raw)
-            path.chmod(0o755 if dest == "usr/bin/tmr32" or name.endswith("/mcp-frontend") else 0o644)
+                path.chmod(0o755 if dest in ("usr/bin/tmr32", "usr/bin/tmr32-setup") or name.endswith("/mcp-frontend") else 0o644)
             included.add(name)
             sums[dest] = hashlib.sha256(raw).hexdigest()
         required = set(EXPLICIT) | RUNTIME_SOURCES

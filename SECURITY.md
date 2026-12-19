@@ -2,7 +2,7 @@
 
 ## Release status
 
-RC2-6 is an unsigned open-source preparation candidate. Do not use it as an
+RC2-7 is an unsigned guided local setup development candidate. Do not use it as an
 approved production release. The privileged runtime must be installed only
 from an authenticated package and a locally reviewed signed stage. A matching
 package digest alone does not establish publisher authenticity.
@@ -10,7 +10,7 @@ package digest alone does not establish publisher authenticity.
 ## Reporting a vulnerability
 
 Please report security issues privately to the maintainer, using private
-vulnerability reporting on the eventual public repository once that channel
+vulnerability reporting on the public repository once that channel
 has been configured. Do not publish operational exploit details, logs containing
 host identifiers, credentials, private keys, signed grants, or personal data in
 public issues. Include the version and exact commit or package digest, a minimal
